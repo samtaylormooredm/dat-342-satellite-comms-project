@@ -1,21 +1,23 @@
 # Project proposal
 
-*Name:*
-*Date:*
+*Name: Samantha Taylormoore*
 
-Replace every italicized prompt below with your own writing. Keep the headings. Aim for 2 to 3 pages total if this were printed; there is no need to pad it.
+*Date: 10/7/26*
+
 
 ## 1. Project summary
 
-*In one paragraph: what domain is your project about, and what will your finished pipeline make possible? Who might use its Gold tables, and for what?*
+My project will examine satellite radio reception by combining ground-station observation records from SatNOGS with satellite catalog information from CelesTrak and transmitter metadata stored in Supabase. The finished pipeline will organize these sources into joined datasets that support comparisons across satellites, ground stations, transmitter modes, frequency bands, and satellite pass elevations. Its Gold tables could help ground-station operators and researchers identify patterns in reported reception outcomes and understand which satellites and transmitters have the most observation coverage. These results will describe associations in the collected observations rather than establish why a particular transmission was successfully received.
 
 ## 2. Questions your pipeline will answer
 
-*List 3 to 5 concrete questions your Gold layer should be able to answer. These drive your modeling decisions in Sprint 03, so be specific. "What are trends in housing?" is too vague; "How has the median sale price per square foot changed by neighborhood each quarter since 2020?" is specific.*
+1. Within the selected observation period, which satellites have the highest reported reception success rates, and how many observations support each rate?
 
-1.
-2.
-3.
+2. For satellites observed by multiple ground stations, how do reported reception success rates differ across stations?
+
+3. How does reported reception success vary across maximum pass elevation ranges of 0–30, 30–60, and 60–90 degrees?
+
+4. How do observation counts and reported reception success rates differ across frequency bands and transmitter modes?
 
 ## 3. Data sources
 
