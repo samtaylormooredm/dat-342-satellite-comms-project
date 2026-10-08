@@ -21,31 +21,29 @@ My project will examine satellite radio reception by combining ground-station ob
 
 ## 3. Data sources
 
-Your project needs **at least one source of each type below**, and every source must be **novel**, which means Prof. Benbow did not use it in any of our lessons, labs, or homeworks in this course. You may add more sources beyond the three required ones.
-
-For each source, fill in every field.
-
 ### 3.1 API source
 
-- **Name and link:**
-- **What it contains:** *What does one record represent (the grain)? Roughly how many records will you ingest?*
-- **Access:** *Is an API key required? Are there rate limits? Is it paginated?*
-- **Update frequency:** *Does the data change over time? How often?*
-- **Real or mock:** *If you are using a Mockaroo mock API because no real API fits your idea, say so and explain what real-world API it stands in for.*
+- **Name and link:** [SatNOGS Network observations API.](https://docs.satnogs.org/projects/satnogs-network/en/stable/api.html)
+- **What it contains:** Each record represents one scheduled satellite observation by a ground station. Fields include the observation ID, satellite catalog number, station ID and location, transmitter UUID, observation start and end times, maximum pass elevation, frequency, transmitter mode, and reported observation status. For Sprint 01, I plan to ingest a sample of approximately 250 observations from October 1, 2026. I will expand the historical coverage in later sprints as the API’s rate limits permit.
+- **Access:**  My initial requests succeeded without an API key. Responses contain 25 records per page, and cursor pagination is provided through the HTTP Link header. During testing, I received a 429 Too Many Requests response after retrieving approximately 1,500 records. Subsequent ingestion will use smaller batches, save each page immediately, and respect the API’s Retry-After header.
+- **Update frequency:** This is a changing operational dataset. New observations are scheduled over time, and existing records can change as observation results are uploaded or reviewed. I have not confirmed a fixed update schedule.
+- **Real or mock:** This is a real API containing satellite observation records.
 
 ### 3.2 File source (CSV, JSON, or Parquet)
 
-- **Name and link:**
-- **Format:**
-- **What it contains:** *Grain, approximate size (rows and MB).*
-- **How you will obtain it:** *Direct download, scraping, periodic export, etc.*
+- **Name and link:** [CelesTrak Satellite Catalog (SATCAT)](https://celestrak.org/satcat/), publishes and formats the SATCAT for public access, which is the underlying official satellite tracking data originates from the USSF.
+- **Format:** CSV 
+- **What it contains:** Each row represents one cataloged space object, and contains approximately 70,000 rows and is 6.8 MB. It includes NORAD (North American Aerospace Defense Command) catalog numbers, international designators, object types, ownership and operational status codes, launch and decay dates, and orbital characteristics such as period, inclination, apogee, and perigee. These fields will provide context for the objects observed by SatNOGS and support comparisons across launch years and object characteristics. 
+- **How you will obtain it:** Direct download from CelesTrak SATCAT.
 
 ### 3.3 Database source (SQL or MongoDB)
 
-- **Name:**
-- **Database:** *Supabase (Postgres) or MongoDB Atlas.*
-- **What it contains:** *Grain, approximate size, and which tables or collections.*
-- **Where the data comes from:** *You are loading this database yourself, so explain where its contents originate and how they relate to your other sources.*
+- **Name:** Satellite transmitter reference database.
+- **Database:** Supabase (Postgres).
+- **What it contains:** A transmitters table with one row per transmitter UUID. Planned fields include transmitter description, satellite identifier, operating mode, frequency bounds, baud rate, and status. I expect hundreds to a few thousand records, with the actual count and available fields confirmed during exploration.
+- **Where the data comes from:** I will obtain publicly available transmitter metadata from SatNOGS DB and load it into Supabase during source setup. The pipeline will then ingest the table through JDBC. Transmitter UUIDs will connect these reference records to individual SatNOGS observations.
+
+At this point, the database source is the least explored part of my plan. I still need to test access, inspect the transmitter records, and verify UUID matches with the observation data before finalizing its setup.
 
 ## 4. How the sources connect
 
