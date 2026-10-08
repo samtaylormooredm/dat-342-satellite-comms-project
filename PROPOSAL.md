@@ -49,10 +49,21 @@ At this point, the database source is the least explored part of my plan. I stil
 
 *Your sources need to relate to each other: a Gold layer built from three unrelated datasets is three projects, not one. What keys or attributes will you join on (a location, a date, an ID, a name)? What problems do you anticipate in matching them (inconsistent formats, different granularity, missing values)?*
 
+SatNOGS observations will be the central dataset, with each record representing one satellite observation by a ground station. I will join the observations’ `norad_cat_id` to the CelesTrak catalog’s `NORAD_CAT_ID` to add launch, ownership, and orbital information. I also plan to join the observations’ `transmitter_uuid` to the transmitter database’s `uuid` to add transmitter reference information. Multiple observations can refer to the same cataloged object or transmitter, making these planned many-to-one joins.
+
+Initial API exploration confirmed that observation records contain both join identifiers, but overlap with the reference datasets still needs to be verified. Potential problems include different ID data types, missing identifiers, duplicate reference keys, and unmatched records. Another potential area I will need to investigate more is that some of the API fields contain nested structures, such as dictionaries and arrays, which may need to be flattened in Silver before they can be used for analysis.
+
 ## 5. Ingestion plan
 
-*For each source, briefly describe how you will land it in Bronze: which technique from our course you will use, whether it is a one-time full load or incremental, and where raw files will land (your `final_project.bronze.landing` Volume).*
+- **API:** Following the API ingestion pattern from Lesson 06, I used `requests` and cursor links in the HTTP response headers to download a sample of 250 observations from October 1, 2026. Each page was saved immediately as newline-delimited JSON under `/Volumes/final_project/bronze/landing/observations_2026-10-01_sample`. This initial sample uses overwrite mode; later sprints will expand coverage and investigate incremental ingestion.
+- **File:** I downloaded the CelesTrak SATCAT CSV, containing approximately 70,000 rows and totaling 6.8 MB. I will upload it to `/Volumes/final_project/bronze/landing`, read it with Spark’s CSV reader, and write `final_project.bronze.satcat_raw`. This will initially be a one-time full load of the catalog snapshot.
+- **Database:** I will obtain transmitter metadata from SatNOGS DB and populate a Supabase `transmitters` table. Following the database ingestion pattern from class, I will use JDBC to perform an initial full load into `final_project.bronze.transmitters_raw`. Credentials will be stored in the `dat342` secret scope.
+
 
 ## 6. Risks and open questions
 
-*What could go wrong? Examples: an API that might change or disappear, a rate limit that makes a full load slow, a file too large for Free Edition, uncertain terms of service for a site you want to scrape. What will you do if a source falls through?*
+API rate limiting is a confirmed risk. Initial testing received a `429 Too Many Requests` response after approximately 1,500 observations, followed by a lengthy cooldown. A later attempt successfully saved 250 observations using a ten-page limit and pauses between requests. I will continue saving pages immediately, respect the `Retry-After` header, and add checkpointing before expanding ingestion. 
+
+The transmitter database remains the least explored source. I still need to test access, confirm available fields, and verify UUID matches. I will also confirm that the observation and transmitter datasets satisfy the course’s source requirements despite originating within the same ecosystem.
+
+Other risks include unmatched catalog records, duplicate reference keys, changing source schemas, and differences between current reference metadata and historical observations. I will validate join coverage and report missing information rather than silently dropping observations. For analysis, `unknown` and `failed` outcomes will be reported separately rather than automatically counted as unsuccessful reception.
