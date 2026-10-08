@@ -1,16 +1,17 @@
-# Project title
+# Satellite Radio Reception Analysis
 
-*DAT 342 Data Engineering, Fall 2026. Replace this line with your name.*
+*DAT 342 Data Engineering, Fall 2026. Samantha Taylormoore.*
 
-One or two sentences describing what your pipeline does and what question(s) its Gold layer answers.
+<!-- One or two sentences describing what your pipeline does and what question(s) its Gold layer answers. -->
+This pipeline combines SatNOGS observation records, CelesTrak satellite catalog data, and transmitter metadata through Bronze, Silver, and Gold layers. Its planned Gold tables will summarize reported reception outcomes and observation coverage across satellites, ground stations, pass elevations, frequency bands, and transmitter modes.
 
 ## Data sources
 
 | Source | Type | Ingestion method | Link |
 |--------|------|------------------|------|
-| *e.g. Open-Meteo forecast API* | API | `requests`, paginated JSON | *link* |
-| *e.g. County parcel records* | File (CSV) | Batch read from a Volume | *link* |
-| *e.g. Inventory table in Supabase* | Database (SQL) | JDBC | *link* |
+| SatNOGS observation records | API | `requests`, cursor pagination, NDJSON landed in a Volume | [Observations API](https://network.satnogs.org/api/observations/) |
+| CelesTrak Satellite Catalog (SATCAT) | File (CSV) | Batch read from a Volume | [SATCAT documentation](https://celestrak.org/satcat/satcat-format.php) |
+| SatNOGS transmitter metadata loaded into Supabase | Database (SQL) | JDBC full load (planned) | [Transmitter data](https://db.satnogs.org/api/transmitters/) |
 
 ## Architecture
 

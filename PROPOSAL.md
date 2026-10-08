@@ -23,7 +23,7 @@ My project will examine satellite radio reception by combining ground-station ob
 
 ### 3.1 API source
 
-- **Name and link:** [SatNOGS Network observations API.](https://docs.satnogs.org/projects/satnogs-network/en/stable/api.html)
+- **Name and link:** [SatNOGS Network observations API](https://network.satnogs.org/api/observations/)
 - **What it contains:** Each record represents one scheduled satellite observation by a ground station. Fields include the observation ID, satellite catalog number, station ID and location, transmitter UUID, observation start and end times, maximum pass elevation, frequency, transmitter mode, and reported observation status. For Sprint 01, I plan to ingest a sample of approximately 250 observations from October 1, 2026. I will expand the historical coverage in later sprints as the API’s rate limits permit.
 - **Access:**  My initial requests succeeded without an API key. Responses contain 25 records per page, and cursor pagination is provided through the HTTP Link header. During testing, I received a 429 Too Many Requests response after retrieving approximately 1,500 records. Subsequent ingestion will use smaller batches, save each page immediately, and respect the API’s Retry-After header.
 - **Update frequency:** This is a changing operational dataset. New observations are scheduled over time, and existing records can change as observation results are uploaded or reviewed. I have not confirmed a fixed update schedule.
