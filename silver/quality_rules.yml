@@ -1,39 +1,119 @@
-# Data quality rules for your Silver layer, read by quality.py.
-#
-# One section per table under `tables:`, keyed by the name your Silver script
-# passes to load_rules(). Each section has:
-#
-#   max_quarantine_pct  If more than this percent of a run's rows fail a rule,
-#                       check_quarantine_rate() stops the run before anything is
-#                       written. Pick it from what you know about the source, and
-#                       justify it in a comment.
-#   rules               An ordered list. Each rule has exactly two keys:
-#                         label:      a short failure label, written to quality_flag
-#                         condition:  a Spark SQL condition that is TRUE when a row
-#                                     FAILS the rule
-#
-# The first failing rule wins, so put the most fundamental checks first: nulls
-# before ranges, and checks against other tables last.
-#
-# Replace the example below with your own tables. Cover at least one rule each
-# for completeness, validity, and consistency per table.
+# Data quality rules for the Silver layer, read by quality.py.
 
 tables:
-
-  example_orders:
-    # The export has been about 0.5% bad on a normal day; 2% means something broke.
-    max_quarantine_pct: 2.0
+  transmitters:
+    # Provisional tolerance: stop publication if more than 5% fail.
+    # Review against the first run's failure counts.
+    max_quarantine_pct: 5.0
     rules:
       # Completeness
-      - label: null_order_id
-        condition: order_id IS NULL
-      - label: null_order_date
-        condition: order_date IS NULL
+      - label: missing_uuid
+        condition: uuid IS NULL OR uuid = ''
+      - label: missing_satellite_id
+        condition: norad_cat_id IS NULL
+      
+
       # Validity
-      - label: invalid_quantity
-        condition: quantity <= 0
+      - label: invalid_satellite_id
+        condition: norad_cat_id <= 0
       - label: invalid_status
-        condition: status NOT IN ('placed', 'shipped', 'delivered', 'cancelled')
+        condition: status IS NULL OR status NOT IN ('active', 'inactive')
+      - label: invalid_type
+        condition: type IS NULL OR type NOT IN ('transmitter', 'transceiver', 'transponder')
+      - label: invalid_frequency
+        condition: >
+          downlink_low <= 0 OR downlink_high <= 0
+          OR uplink_low <= 0 OR uplink_high <= 0
+      - label: invalid_updated_timestamp
+        condition: >
+          nullif(trim(updated_raw), '') IS NOT NULL
+          AND updated IS NULL
+
+      # Consistency: compare bounds only when both are present.
+      - label: reversed_downlink_bounds
+        condition: downlink_high < downlink_low
+      - label: reversed_uplink_bounds
+        condition: uplink_high < uplink_low
+      - label: conflicting_duplicate_key
+        condition: key_count > 1
+
+  satcat:
+    # Provisional tolerance: investigate if more than 5% fail.
+    # Optional missing metadata does not count as a failure.
+    max_quarantine_pct: 5.0
+    rules:
+      # Completeness
+      - label: missing_catalog_id
+        condition: norad_cat_id_raw IS NULL OR trim(norad_cat_id_raw) = ''
+
+      # Validity
+      - label: invalid_catalog_id
+        condition: norad_cat_id IS NULL OR norad_cat_id <= 0
+      - label: invalid_object_type
+        condition: >
+          object_type IS NULL
+          OR object_type NOT IN ('PAY', 'R/B', 'DEB', 'UNK')
+      - label: invalid_date_format
+        condition: >
+          (nullif(trim(launch_date_raw), '') IS NOT NULL AND launch_date IS NULL)
+          OR (nullif(trim(decay_date_raw), '') IS NOT NULL AND decay_date IS NULL)
+      - label: invalid_numeric_format
+        condition: >
+          (nullif(trim(period_raw), '') IS NOT NULL AND period IS NULL)
+          OR (nullif(trim(inclination_raw), '') IS NOT NULL AND inclination IS NULL)
+          OR (nullif(trim(apogee_raw), '') IS NOT NULL AND apogee IS NULL)
+          OR (nullif(trim(perigee_raw), '') IS NOT NULL AND perigee IS NULL)
+          OR (nullif(trim(rcs_raw), '') IS NOT NULL AND rcs IS NULL)
+      - label: invalid_inclination
+        condition: inclination < 0 OR inclination > 180
+      - label: invalid_period
+        condition: period <= 0
+
       # Consistency
-      - label: shipped_before_ordered
-        condition: ship_date < order_date
+      - label: decay_before_launch
+        condition: decay_date < launch_date
+      - label: apogee_below_perigee
+        condition: apogee < perigee
+      - label: conflicting_duplicate_key
+        condition: key_count > 1
+
+  observations:
+    # A rate above 5% would warrant investigating before publication.
+    max_quarantine_pct: 5.0
+    rules:
+      # Completeness
+      - label: missing_observation_id
+        condition: observation_id IS NULL
+      - label: missing_satellite_id
+        condition: norad_cat_id IS NULL
+      - label: missing_station_id
+        condition: station_id IS NULL
+      - label: missing_transmitter_uuid
+        condition: transmitter_uuid IS NULL OR transmitter_uuid = ''
+      - label: missing_start
+        condition: start_raw IS NULL OR trim(start_raw) = ''
+      - label: missing_end
+        condition: end_raw IS NULL OR trim(end_raw) = ''
+      - label: missing_max_altitude
+        condition: max_altitude IS NULL
+
+      # Validity
+      - label: invalid_identifier
+        condition: observation_id <= 0 OR norad_cat_id <= 0 OR station_id <= 0
+      - label: invalid_timestamp
+        condition: start_time IS NULL OR end_time IS NULL
+      - label: invalid_status
+        condition: >
+          status IS NULL
+          OR status NOT IN ('good', 'bad', 'unknown', 'failed')
+
+      - label: invalid_max_altitude
+        condition: >
+          isnan(max_altitude)
+          OR max_altitude < 0 OR max_altitude > 90
+
+      # Consistency
+      - label: end_before_start
+        condition: end_time < start_time
+      - label: conflicting_duplicate_key
+        condition: key_count > 1
