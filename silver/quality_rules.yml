@@ -11,6 +11,7 @@ tables:
         condition: uuid IS NULL OR uuid = ''
       - label: missing_satellite_id
         condition: norad_cat_id IS NULL
+      
 
       # Validity
       - label: invalid_satellite_id
@@ -23,12 +24,18 @@ tables:
         condition: >
           downlink_low <= 0 OR downlink_high <= 0
           OR uplink_low <= 0 OR uplink_high <= 0
+      - label: invalid_updated_timestamp
+        condition: >
+          nullif(trim(updated_raw), '') IS NOT NULL
+          AND updated IS NULL
 
       # Consistency: compare bounds only when both are present.
       - label: reversed_downlink_bounds
         condition: downlink_high < downlink_low
       - label: reversed_uplink_bounds
         condition: uplink_high < uplink_low
+      - label: conflicting_duplicate_key
+        condition: key_count > 1
 
   satcat:
     # Provisional tolerance: investigate if more than 5% fail.
@@ -42,17 +49,14 @@ tables:
       # Validity
       - label: invalid_catalog_id
         condition: norad_cat_id IS NULL OR norad_cat_id <= 0
-
       - label: invalid_object_type
         condition: >
           object_type IS NULL
           OR object_type NOT IN ('PAY', 'R/B', 'DEB', 'UNK')
-
       - label: invalid_date_format
         condition: >
           (nullif(trim(launch_date_raw), '') IS NOT NULL AND launch_date IS NULL)
           OR (nullif(trim(decay_date_raw), '') IS NOT NULL AND decay_date IS NULL)
-
       - label: invalid_numeric_format
         condition: >
           (nullif(trim(period_raw), '') IS NOT NULL AND period IS NULL)
@@ -60,19 +64,18 @@ tables:
           OR (nullif(trim(apogee_raw), '') IS NOT NULL AND apogee IS NULL)
           OR (nullif(trim(perigee_raw), '') IS NOT NULL AND perigee IS NULL)
           OR (nullif(trim(rcs_raw), '') IS NOT NULL AND rcs IS NULL)
-
       - label: invalid_inclination
         condition: inclination < 0 OR inclination > 180
-
       - label: invalid_period
         condition: period <= 0
 
       # Consistency
       - label: decay_before_launch
         condition: decay_date < launch_date
-
       - label: apogee_below_perigee
         condition: apogee < perigee
+      - label: conflicting_duplicate_key
+        condition: key_count > 1
 
   observations:
     # A rate above 5% would warrant investigating before publication.
@@ -81,32 +84,24 @@ tables:
       # Completeness
       - label: missing_observation_id
         condition: observation_id IS NULL
-
       - label: missing_satellite_id
         condition: norad_cat_id IS NULL
-
       - label: missing_station_id
         condition: station_id IS NULL
-
       - label: missing_transmitter_uuid
         condition: transmitter_uuid IS NULL OR transmitter_uuid = ''
-
       - label: missing_start
         condition: start_raw IS NULL OR trim(start_raw) = ''
-
       - label: missing_end
         condition: end_raw IS NULL OR trim(end_raw) = ''
-
       - label: missing_max_altitude
         condition: max_altitude IS NULL
 
       # Validity
       - label: invalid_identifier
         condition: observation_id <= 0 OR norad_cat_id <= 0 OR station_id <= 0
-
       - label: invalid_timestamp
         condition: start_time IS NULL OR end_time IS NULL
-
       - label: invalid_status
         condition: >
           status IS NULL
@@ -120,3 +115,5 @@ tables:
       # Consistency
       - label: end_before_start
         condition: end_time < start_time
+      - label: conflicting_duplicate_key
+        condition: key_count > 1
