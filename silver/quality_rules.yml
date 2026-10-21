@@ -29,3 +29,47 @@ tables:
         condition: downlink_high < downlink_low
       - label: reversed_uplink_bounds
         condition: uplink_high < uplink_low
+
+  satcat:
+    # Provisional tolerance: investigate if more than 5% fail.
+    # Optional missing metadata does not count as a failure.
+    max_quarantine_pct: 5.0
+    rules:
+      # Completeness
+      - label: missing_catalog_id
+        condition: norad_cat_id_raw IS NULL OR trim(norad_cat_id_raw) = ''
+
+      # Validity
+      - label: invalid_catalog_id
+        condition: norad_cat_id IS NULL OR norad_cat_id <= 0
+
+      - label: invalid_object_type
+        condition: >
+          object_type IS NULL
+          OR object_type NOT IN ('PAY', 'R/B', 'DEB', 'UNK')
+
+      - label: invalid_date_format
+        condition: >
+          (nullif(trim(launch_date_raw), '') IS NOT NULL AND launch_date IS NULL)
+          OR (nullif(trim(decay_date_raw), '') IS NOT NULL AND decay_date IS NULL)
+
+      - label: invalid_numeric_format
+        condition: >
+          (nullif(trim(period_raw), '') IS NOT NULL AND period IS NULL)
+          OR (nullif(trim(inclination_raw), '') IS NOT NULL AND inclination IS NULL)
+          OR (nullif(trim(apogee_raw), '') IS NOT NULL AND apogee IS NULL)
+          OR (nullif(trim(perigee_raw), '') IS NOT NULL AND perigee IS NULL)
+          OR (nullif(trim(rcs_raw), '') IS NOT NULL AND rcs IS NULL)
+
+      - label: invalid_inclination
+        condition: inclination < 0 OR inclination > 180
+
+      - label: invalid_period
+        condition: period <= 0
+
+      # Consistency
+      - label: decay_before_launch
+        condition: decay_date < launch_date
+
+      - label: apogee_below_perigee
+        condition: apogee < perigee
