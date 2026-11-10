@@ -1,8 +1,10 @@
-# Satellite Radio Reception Analysis
+# Satellite Observation Activity Analysis
 
 *DAT 342 Data Engineering, Fall 2026. Samantha Taylormoore.*
 
-This pipeline combines SatNOGS observations, CelesTrak satellite catalog data, and transmitter metadata to analyze reported satellite reception outcomes. Bronze ingestion and Silver cleaning are implemented. Planned Gold tables will compare outcomes and observation coverage across satellites, ground stations, pass elevations, frequency bands, and transmitter modes.
+This pipeline combines SatNOGS observations, CelesTrak satellite catalog data, and transmitter metadata to analyze satellite observation activity. Bronze ingestion and Silver cleaning feed an observation-level Gold star schema and summaries across transmission modes, frequency bands, ground stations, and observer accounts.
+
+The analysis describes scheduling activity and coverage within the collected sample. Observation volume is not interpreted as reception quality or station performance.
 
 ## Data sources
 
@@ -12,16 +14,37 @@ This pipeline combines SatNOGS observations, CelesTrak satellite catalog data, a
 | CelesTrak Satellite Catalog (SATCAT) | File (CSV) | CSV copied into a Volume, read as strings, and written to Bronze | [SATCAT documentation](https://celestrak.org/satcat/satcat-format.php) |
 | SatNOGS transmitter metadata loaded into Supabase | Database (PostgreSQL) | JDBC full load from `public.transmitters` | [Transmitter data](https://db.satnogs.org/api/transmitters/) |
 
-The current observation window is October 1, 2026, 00:00 UTC through October 2, 00:00 UTC. This supports a daily snapshot; longer-term comparisons require additional observation windows.
+Observation collection expanded beyond the initial October 1 sample through a checkpointed backfill. The EDA notebook reports the actual earliest and latest observation timestamps and distinct observation dates.
 
 ## Architecture
 
 All tables use the `final_project` catalog.
 
-- **Bronze:** Observation pages land as NDJSON under `/Volumes/final_project/bronze/landing/`. SATCAT is copied into the landing Volume before ingestion, while transmitters are read directly from Supabase through JDBC. Each source is written to a separate Delta table: `observations_raw`, `satcat_raw`, or `transmitters_raw`.
+- **Bronze:** Observation pages land as NDJSON under `/Volumes/final_project/bronze/landing/`. Completed daily downloads are merged into `observations_raw` by observation ID. SATCAT and transmitter snapshots are loaded into `satcat_raw` and `transmitters_raw`.
 - **Silver:** Strings are trimmed, blanks become nulls, categorical values are standardized, and dates and numeric fields are converted. Exact duplicates are removed, conflicting primary keys are flagged, and YAML validation rules separate valid records from quarantine.
-- **Join validation:** Observations connect to transmitters through `transmitter_uuid = uuid` and to SATCAT through `norad_cat_id`. Left joins preserve observations without matching catalog metadata. The combined `joined` DataFrame validates the three-source integration but is not yet saved as a Gold table.
-- **Gold (planned):** Selected attributes from all three sources will support observation-level analysis and summaries by station, satellite, transmitter mode, frequency band, and pass elevation.
+- **EDA:** Silver tables are profiled for key quality, time coverage, source matching, transmission characteristics, and station and observer activity. Findings inform the Gold design.
+- **Gold:** Four dimension tables describe satellites, transmitters, stations, and dates. `fact_observation` stores one row per scheduled observation, and three purpose-built summaries describe observation activity.
+
+Observations connect to transmitters through `transmitter_uuid = uuid` and to SATCAT through `norad_cat_id`. Gold includes observations with matching transmitter records. Missing SATCAT matches do not exclude observations.
+
+### Gold tables
+
+| Table | Grain and purpose |
+|-------|-------------------|
+| `dim_satellite` | One observed satellite identifier, enriched with available SATCAT attributes and a `satcat_matched` flag |
+| `dim_transmitter` | One transmitter UUID, with retained reference attributes |
+| `dim_station` | One station ID, using descriptive attributes from its latest included observation |
+| `dim_date` | One UTC calendar date, used for observation start and end dates |
+| `fact_observation` | One scheduled observation, with dimension keys, observer, timestamps, observation-time transmitter fields, frequency band, duration, and pass geometry |
+| `activity_mode_band` | One transmission mode and frequency band, with observation counts, distinct coverage, and frequency statistics |
+| `activity_station` | One station, with observation counts, satellite and mode coverage, active dates, and elevation context |
+| `activity_observer` | One observer account, with observation counts and station, satellite, transmitter, and date coverage |
+
+Observation-time mode and frequency remain separate from current transmitter reference attributes. Null modes remain distinguishable from literal source values such as `UNKNOWN`.
+
+Dimensions use current-value Type 1 semantics. Available reference snapshots do not establish historical attribute versions, so Type 2 history is not inferred. Gold refreshes rebuild the dimensions, fact, and summaries together because generated dimension keys can change when members change.
+
+Distinct counts and medians are recalculated at the requested grouping level rather than summed or averaged across summary rows.
 
 ## Repository layout
 
@@ -36,9 +59,11 @@ silver/
   build_silver.ipynb              Cleaning, validation, quarantine, and join checks
   quality_rules.yml              Validation rules and quarantine thresholds
   quality.py                     Shared validation functions
-gold/                            Planned dimensional model and summary tables
-eda/                             Planned exploration of Silver data
-PROPOSAL.md                      Project proposal
+gold/
+  build_gold.ipynb                Builds dimensions, fact, summaries, and Gold checks
+eda/
+  explore_silver.ipynb            Silver profiling, visualizations, and design findings
+PROPOSAL.md                      Project proposal and analysis questions
 README.md                        Pipeline documentation
 ```
 
@@ -46,19 +71,22 @@ README.md                        Pipeline documentation
 
 1. Open the repository in Databricks and run `setup_catalog.py` once.
 2. Configure the Databricks Secrets listed below and ensure Supabase contains `public.transmitters`.
-3. Place `satcat.csv` at the Workspace path configured by `SOURCE_FILE` in `bronze/ingest_satcat.ipynb`. Adjust the path for your Workspace.
-4. Run `run_pipeline.ipynb`, which executes:
-   1. `bronze/ingest_observations`
-   2. `bronze/ingest_satcat`
-   3. `bronze/ingest_transmitters`
-   4. `silver/build_silver`
-5. Inspect individual executions through the runner's **Notebook Workflows** output. Quarantined records can also be queried from their saved Bronze tables.
+3. Place `satcat.csv` at the Workspace path configured by `SOURCE_FILE` in `bronze/ingest_satcat.ipynb`.
+4. Run `run_pipeline.ipynb`, which currently executes:
+   - `bronze/ingest_observations`
+   - `bronze/ingest_satcat`
+   - `bronze/ingest_transmitters`
+   - `silver/build_silver`
+5. Run `eda/explore_silver.ipynb` to inspect the Silver data and supporting findings.
+6. Run `gold/build_gold.ipynb` to build Gold from the existing Silver tables.
 
-The runner executes notebooks sequentially and stops if a notebook raises an error. Each notebook can also be run independently.
+To include Gold in the runner, add `"./gold/build_gold"` after `"./silver/build_silver"` in its `steps` list. EDA remains a separate analytical notebook.
 
-Observation ingestion saves a checkpoint after each downloaded page. If the API returns HTTP 429, wait for the reported cooldown and rerun to resume. Incomplete downloads stop before Bronze publication; completed downloads reuse the landed files. Use a separate landing folder and checkpoint for a different date window.
+The runner executes notebooks sequentially and stops if a notebook raises an error. Individual notebooks can also run independently. Executions are available through the runner’s **Notebook Workflows** output.
 
-Bronze and Silver writes currently overwrite previous table contents rather than append historical snapshots. Gold execution will be added when implemented.
+Observation ingestion saves a checkpoint after each downloaded page. HTTP 429 responses save the cooldown so later runs can resume. Partial days remain in landing until their download finishes; completed days are merged into Bronze by observation ID, preserving previously collected days.
+
+SATCAT and transmitter ingestion refresh their Bronze snapshots. Silver and Gold use overwrite refreshes. Rebuilding Gold alone does not require rerunning ingestion.
 
 ## Data quality
 
@@ -78,30 +106,29 @@ Failed records retain their `quality_flag` and original conversion inputs in:
 - `final_project.bronze.satcat_quarantine`
 - `final_project.bronze.transmitters_quarantine`
 
-Quarantine is saved before checking the threshold. If more than **5%** of a table's validated records are quarantined, publication of that Silver table stops.
+Quarantine is saved before checking the threshold. If more than **5%** of a table’s validated records are quarantined, publication of that Silver table stops.
 
-Current results:
+Join validation checks shared identifier types, primary-key quality, preservation of one row per observation, and satellite ID agreement between observations and matched transmitters.
 
-| Table | Silver rows | Quarantined rows |
-|-------|------------:|-----------------:|
-| Observations | 5,958 | 16 |
-| SATCAT | 70,882 | 0 |
-| Transmitters | 5,121 | 0 |
+### EDA findings shaping Gold
 
-The 16 quarantined observations have missing station IDs.
+The documented EDA sample contains **36,919 transmitter-matched observations**.
 
-Join validation checks shared identifier types, non-null and unique primary keys, preservation of one row per observation, and satellite ID agreement between observations and matched transmitters.
+| Finding | Gold design decision |
+|---------|---------------------|
+| Of 837 observed satellite identifiers, 643 match SATCAT and 194 do not | Preserve unmatched identifiers with null catalog attributes and a coverage flag |
+| Observation and reference modes disagree in 90 observations; downlink-low values disagree in 24 | Retain observation-time fields separately from reference attributes |
+| GFSK leads in observation volume, while FM covers the most distinct satellites and transmitters | Report distinct coverage alongside observation counts |
+| Observer `fredy` accounts for approximately 30.1% of analyzed observations | Include an observer activity summary and acknowledge scheduling concentration |
+| Maximum elevation describes pass geometry | Retain elevation as context rather than a reception-quality measure |
 
-| Reference source | Matched observations | Coverage | Unmatched observations |
-|------------------|---------------------:|---------:|-----------------------:|
-| SATCAT | 4,096 | 68.75% | 1,862 |
-| Transmitters | 5,958 | 100.00% | 0 |
+These figures describe the documented EDA sample and may change after additional ingestion. Satellite-level SATCAT coverage is distinct from observation-level join coverage.
 
-The unmatched SATCAT observations reference 103 identifiers absent from the original CSV. Temporary SatNOGS identifiers explain at least some mismatches. These observations remain valid and are preserved by left joins, with null SATCAT metadata. Analyses requiring catalog attributes will report their coverage. A possible improvement is a verified mapping between SatNOGS identifiers and official catalog IDs.
+Gold validation checks fact-ID uniqueness, preservation of the included population, unique dimension keys, resolved foreign keys, and reconciliation of each summary’s observation total to the fact table.
 
 ## Dashboard
 
-Planned for Sprint 05 after Gold tables are implemented. Initial views will compare reported observation outcomes across ground stations, satellites, and transmitter characteristics, showing observation counts alongside percentages.
+Planned for Sprint 05. Views will compare observation activity across transmission modes and frequency bands, ground stations, and observer accounts. Observation counts will appear alongside coverage metrics and the collected time period.
 
 ## Credentials
 
@@ -113,4 +140,4 @@ Credentials are stored in Databricks Secrets under scope `dat342`. Passwords, co
 | `satellite-db-user` | `bronze/ingest_transmitters.ipynb` |
 | `satellite-db-password` | `bronze/ingest_transmitters.ipynb` |
 
-The current observations ingestion uses the public SatNOGS endpoint without an API key. SATCAT ingestion reads a locally supplied CSV.
+The observations ingestion uses the public SatNOGS endpoint without an API key. SATCAT ingestion reads a locally supplied CSV.
