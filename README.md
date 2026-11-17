@@ -83,6 +83,9 @@ Observation ingestion checkpoints each downloaded page and merges completed days
 
 SATCAT reloads the staged CSV, and transmitter ingestion refreshes its snapshot from Supabase. Silver and Gold use overwrite refreshes. The job currently runs on demand with fixed observation dates; a recurring schedule would require an explicit date-selection policy.
 
+
+
+
 ## Data quality
 
 Validation rules and per-table quarantine thresholds live in `silver/quality_rules.yml`. The Silver notebook applies them using `silver/quality.py`.
