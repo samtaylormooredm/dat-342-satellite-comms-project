@@ -46,6 +46,9 @@ Dimensions use current-value Type 1 semantics. Available reference snapshots do 
 
 Distinct counts and medians are recalculated at the requested grouping level rather than summed or averaged across summary rows.
 
+<img width="2800" height="2160" alt="satellite_star_schema" src="https://github.com/user-attachments/assets/79e2a40c-2d37-4fc8-bdb3-bdd2b18039ea" />
+
+
 ## Repository layout
 
 ```text
