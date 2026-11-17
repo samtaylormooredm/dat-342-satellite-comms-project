@@ -1,0 +1,51 @@
+resources:
+  jobs:
+    satellite_observation_pipeline:
+      name: satellite_observation_pipeline
+      tasks:
+        - task_key: ingest_observations
+          notebook_task:
+            notebook_path: bronze/ingest_observations.ipynb
+            base_parameters:
+              start_date: 2026-10-20
+              end_date: 2026-10-21
+              max_pages_per_run: "50"
+            source: GIT
+          environment_key: Default
+        - task_key: ingest_satcat
+          notebook_task:
+            notebook_path: bronze/ingest_satcat.ipynb
+            source: GIT
+          environment_key: Default
+        - task_key: ingest_transmitters
+          notebook_task:
+            notebook_path: bronze/ingest_transmitters.ipynb
+            source: GIT
+          environment_key: Default
+        - task_key: build_silver
+          depends_on:
+            - task_key: ingest_observations
+            - task_key: ingest_satcat
+            - task_key: ingest_transmitters
+          notebook_task:
+            notebook_path: silver/build_silver.ipynb
+            source: GIT
+          environment_key: Default
+        - task_key: build_gold
+          depends_on:
+            - task_key: build_silver
+          notebook_task:
+            notebook_path: gold/build_gold.ipynb
+            source: GIT
+          environment_key: Default
+      git_source:
+        git_url: https://github.com/samtaylormooredm/dat-342-satellite-comms-project
+        git_provider: gitHub
+        git_branch: pipeline_production
+      queue:
+        enabled: true
+      environments:
+        - environment_key: Default
+          spec:
+            environment_version: "6"
+      performance_target: PERFORMANCE_OPTIMIZED
