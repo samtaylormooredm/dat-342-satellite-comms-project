@@ -50,10 +50,11 @@ Distinct counts and medians are recalculated at the requested grouping level rat
 
 ```text
 setup_catalog.py                 Creates catalog, schemas, and landing Volume
-run_pipeline.ipynb               Runs Bronze ingestion followed by Silver
+workflows/
+  satellite_pipeline.yaml        Databricks job configuration and task dependencies
 bronze/
   ingest_observations.ipynb       Downloads observation pages and builds Bronze
-  ingest_satcat.ipynb             Lands the SATCAT CSV and builds Bronze
+  ingest_satcat.ipynb             Loads the staged SATCAT CSV into Bronze
   ingest_transmitters.ipynb       Loads Supabase transmitters through JDBC
 silver/
   build_silver.ipynb              Cleaning, validation, quarantine, and join checks
@@ -69,24 +70,18 @@ README.md                        Pipeline documentation
 
 ## How to run
 
-1. Open the repository in Databricks and run `setup_catalog.py` once.
-2. Configure the Databricks Secrets listed below and ensure Supabase contains `public.transmitters`.
-3. Place `satcat.csv` at the Workspace path configured by `SOURCE_FILE` in `bronze/ingest_satcat.ipynb`.
-4. Run `run_pipeline.ipynb`, which currently executes:
-   - `bronze/ingest_observations`
-   - `bronze/ingest_satcat`
-   - `bronze/ingest_transmitters`
-   - `silver/build_silver`
-5. Run `eda/explore_silver.ipynb` to inspect the Silver data and supporting findings.
-6. Run `gold/build_gold.ipynb` to build Gold from the existing Silver tables.
+1. Run `setup_catalog.py` once to create the catalog, schemas, and landing Volume.
+2. Configure the Databricks Secrets listed below and ensure the Supabase project is active and contains `public.transmitters`.
+3. Stage the SATCAT snapshot at `/Volumes/final_project/bronze/landing/satcat/satcat.csv`.
+4. Open the `satellite_observation_pipeline` Databricks job. Its configuration is saved in `workflows/satellite_pipeline.yaml`.
+5. Set the observation task parameters: `start_date`, `end_date` (exclusive), and `max_pages_per_run`. Each run requests one UTC day.
+6. Select **Run now** and monitor task status, logs, and validation results in the job’s run history.
 
-To include Gold in the runner, add `"./gold/build_gold"` after `"./silver/build_silver"` in its `steps` list. EDA remains a separate analytical notebook.
+The three Bronze ingestion tasks run independently. Silver runs after all three succeed, followed by Gold. EDA remains a separate analytical notebook.
 
-The runner executes notebooks sequentially and stops if a notebook raises an error. Individual notebooks can also run independently. Executions are available through the runner’s **Notebook Workflows** output.
+Observation ingestion checkpoints each downloaded page and merges completed days into Bronze by observation ID. Incomplete downloads and API cooldowns fail the task, blocking downstream processing while preserving progress. After resolving a failure or waiting for the cooldown, retry using **Repair run**.
 
-Observation ingestion saves a checkpoint after each downloaded page. HTTP 429 responses save the cooldown so later runs can resume. Partial days remain in landing until their download finishes; completed days are merged into Bronze by observation ID, preserving previously collected days.
-
-SATCAT and transmitter ingestion refresh their Bronze snapshots. Silver and Gold use overwrite refreshes. Rebuilding Gold alone does not require rerunning ingestion.
+SATCAT reloads the staged CSV, and transmitter ingestion refreshes its snapshot from Supabase. Silver and Gold use overwrite refreshes. The job currently runs on demand with fixed observation dates; a recurring schedule would require an explicit date-selection policy.
 
 ## Data quality
 
@@ -140,4 +135,4 @@ Credentials are stored in Databricks Secrets under scope `dat342`. Passwords, co
 | `satellite-db-user` | `bronze/ingest_transmitters.ipynb` |
 | `satellite-db-password` | `bronze/ingest_transmitters.ipynb` |
 
-The observations ingestion uses the public SatNOGS endpoint without an API key. SATCAT ingestion reads a locally supplied CSV.
+The observations ingestion uses the public SatNOGS endpoint without an API key. SATCAT ingestion reads a previously staged CSV from the landing Volume.
