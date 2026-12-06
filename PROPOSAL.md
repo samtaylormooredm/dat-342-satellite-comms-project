@@ -7,13 +7,14 @@
 
 ## 1. Project summary
 
-My project will examine satellite radio reception by combining ground-station observation records from SatNOGS with satellite catalog information from CelesTrak and transmitter metadata stored in Supabase. The finished pipeline will organize these sources into joined datasets that support comparisons across satellites, ground stations, transmitter modes, frequency bands, and satellite pass elevations. Its Gold tables could help ground-station operators and researchers identify patterns in reported reception outcomes and understand which satellites and transmitters have the most observation coverage. These results will describe associations in the collected observations rather than establish why a particular transmission was successfully received.
+This project analyzes scheduled satellite observations by combining SatNOGS observation records, CelesTrak satellite catalog data, and transmitter metadata stored in Supabase. The Databricks dashboard compares observation counts by transmission mode and frequency band, maps ground station activity, and shows how many distinct satellites each station targeted. The analysis describes scheduling activity and satellite coverage within the collected sample.
+
 
 ## 2. Questions your pipeline will answer
 
-1. Which combinations of transmission mode and frequency band account for the most scheduled observations, and how many distinct satellites and transmitters do they cover?
-2. Which ground stations record the most scheduled observations, and how many distinct satellites does each station observe?
-3. Which observer accounts schedule the most observations, and how widely is their activity spread across ground stations?
+1. Which transmission mode groups and frequency bands account for the most scheduled observations?
+2. Where are the ground stations in the sample, and how is scheduled observation activity distributed across their locations?
+3. Which ground stations have the most scheduled observations, and how does their distinct satellite coverage compare?
 
 ## 3. Data sources
 
