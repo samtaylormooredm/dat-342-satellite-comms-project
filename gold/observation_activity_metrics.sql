@@ -35,6 +35,12 @@ measures:
   - name: distinct_satellites
     expr: COUNT(DISTINCT source.satellite_key)
     comment: Number of distinct satellites targeted by the included observations.
+  - name: distinct_transmitters
+    expr: COUNT(DISTINCT source.transmitter_key)
+    comment: Number of distinct transmitters targeted by the included observations.
+  - name: distinct_stations
+    expr: COUNT(DISTINCT source.station_key)
+    comment: Number of distinct ground stations assigned to the included observations.
 $$;
 
 SELECT
@@ -45,3 +51,23 @@ SELECT
 FROM final_project.gold.observation_activity_metrics
 GROUP BY transmitter_mode, frequency_band
 ORDER BY scheduled_observations DESC;
+
+SELECT
+    observer,
+    MEASURE(scheduled_observations) AS scheduled_observations,
+    MEASURE(distinct_stations) AS distinct_stations
+FROM final_project.gold.observation_activity_metrics
+GROUP BY observer
+ORDER BY scheduled_observations DESC
+LIMIT 10;
+
+
+SELECT
+    station_id,
+    MEASURE(scheduled_observations) AS scheduled_observations,
+    MEASURE(distinct_satellites) AS distinct_satellites
+FROM final_project.gold.observation_activity_metrics
+WHERE observation_date IS NOT NULL
+GROUP BY station_id
+ORDER BY scheduled_observations DESC
+LIMIT 10;
