@@ -135,6 +135,15 @@ Gold validation checks fact-ID uniqueness, preservation of the included populati
 
 Planned for Sprint 05. Views will compare observation activity across transmission modes and frequency bands, ground stations, and observer accounts. Observation counts will appear alongside coverage metrics and the collected time period.
 
+<img width="1242" height="543" alt="Screenshot 2026-12-06 at 5 04 36 PM" src="https://github.com/user-attachments/assets/e267e757-0211-4319-90dd-260c3664fcdd" />
+<img width="1247" height="244" alt="Screenshot 2026-12-06 at 5 05 02 PM" src="https://github.com/user-attachments/assets/7e9340d9-ec8e-445d-9c2b-f55ba5464d11" />
+<img width="1236" height="656" alt="Screenshot 2026-12-06 at 5 05 24 PM" src="https://github.com/user-attachments/assets/807a1fbe-a9b1-43c4-8482-9a4bc80f7d73" />
+<img width="1255" height="481" alt="Screenshot 2026-12-06 at 5 05 43 PM" src="https://github.com/user-attachments/assets/a63c7912-d19e-4eff-828e-d5dda790fe31" />
+
+
+
+
+
 ## Credentials
 
 Credentials are stored in Databricks Secrets under scope `dat342`. Passwords, connection strings, and API keys must not be committed to the repository.
