@@ -11,13 +11,9 @@ My project will examine satellite radio reception by combining ground-station ob
 
 ## 2. Questions your pipeline will answer
 
-1. Within the selected observation period, which satellites have the highest reported reception success rates, and how many observations support each rate?
-
-2. For satellites observed by multiple ground stations, how do reported reception success rates differ across stations?
-
-3. How does reported reception success vary across maximum pass elevation ranges of 0–30, 30–60, and 60–90 degrees?
-
-4. How do observation counts and reported reception success rates differ across frequency bands and transmitter modes?
+1. Which combinations of transmission mode and frequency band account for the most scheduled observations, and how many distinct satellites and transmitters do they cover?
+2. Which ground stations record the most scheduled observations, and how many distinct satellites does each station observe?
+3. Which observer accounts schedule the most observations, and how widely is their activity spread across ground stations?
 
 ## 3. Data sources
 
