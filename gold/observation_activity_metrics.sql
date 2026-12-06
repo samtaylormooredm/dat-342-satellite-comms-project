@@ -73,7 +73,7 @@ SELECT
 FROM final_project.gold.observation_activity_metrics
 WHERE transmitter_mode_group IS NOT NULL
 GROUP BY transmitter_mode_group
-HAVING MEASURE(scheduled_observations) >= 200
+HAVING MEASURE(scheduled_observations) >= 100
 ORDER BY scheduled_observations DESC, transmitter_mode_group;
 
 SELECT
