@@ -47,7 +47,8 @@ The Databricks workflow builds Bronze, Silver, and Gold tables in the
 Gold rebuilds the fact, dimensions, and summaries together to keep generated
 dimension keys consistent across refreshes.
 
-<img width="2800" height="2160" alt="Gold star schema showing the observation fact table and its satellite, transmitter, station, and date dimensions" src="https://github.com/user-attachments/assets/79e2a40c-2d37-4fc8-bdb3-bdd2b18039ea" />
+<img width="750" alt="Satellite star schema" alt="satellite-star-schema" src="https://github.com/user-attachments/assets/c04a56e2-b45a-41ca-8bcb-debef913e331" />
+
 
 ## Repository layout
 
