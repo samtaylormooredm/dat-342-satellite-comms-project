@@ -1,0 +1,427 @@
+{
+  "datasets": [
+    {
+      "name": "82eb144d",
+      "displayName": "observation_activity_metrics",
+      "asset_name": "final_project.gold.observation_activity_metrics"
+    }
+  ],
+  "pages": [
+    {
+      "name": "72cee093",
+      "displayName": "Observation Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "scheduled-observations",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "82eb144d",
+                  "fields": [
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Scheduled observations",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(*)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 9,
+            "width": 4,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "scheduled-observations-transmission-mode-frequency-band",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "82eb144d",
+                  "fields": [
+                    {
+                      "name": "frequency_band",
+                      "expression": "`frequency_band`"
+                    },
+                    {
+                      "name": "measure(distinct_satellites)",
+                      "expression": "MEASURE(`distinct_satellites`)"
+                    },
+                    {
+                      "name": "measure(distinct_transmitters)",
+                      "expression": "MEASURE(`distinct_transmitters`)"
+                    },
+                    {
+                      "name": "measure(scheduled_observations)",
+                      "expression": "MEASURE(`scheduled_observations`)"
+                    },
+                    {
+                      "name": "transmitter_mode_group",
+                      "expression": "`transmitter_mode_group`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`transmitter_mode_group` NOT IN ('AHRPT', 'APT', 'CERTO', 'DOKA', 'DPSK', 'DUV', 'DSB', 'DVB-S2', 'FFSK', 'FMN', 'FT8', 'HRPT', 'LRPT', 'OQPSK', 'PSK', 'QPSK', 'SIDLOC', 'SSDV', 'WSJT') AND `transmitter_mode_group` IS NOT NULL"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "<span style=\"font-size:18px\">Scheduled observations by transmission mode and frequency band</span>",
+                  "fields": []
+                },
+                "description": {
+                  "value": "*Shows mode groups with at least 100 scheduled observations across VHF and UHF in the full sample.*",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(scheduled_observations)",
+                  "displayName": "Number of observations",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "transmitter_mode_group",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "frequency_band",
+                  "displayName": "Frequency band",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "measure(distinct_satellites)"
+                  },
+                  {
+                    "fieldName": "measure(distinct_transmitters)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "fbd657ab",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "| Code | Meaning | Code | Meaning |\n",
+                    "| :--- | :--- | :--- | :--- |\n",
+                    "| AFSK | Audio frequency-shift keying | GMSK | Gaussian minimum-shift keying |\n",
+                    "| BPSK | Binary phase-shift keying | LORA | LoRa (long range) |\n",
+                    "| CW | Continuous wave | MSK | Minimum-shift keying |\n",
+                    "| FM | Frequency modulation | SSTV | Slow-scan television |\n",
+                    "| FSK | Frequency-shift keying | UNKNOWN | Mode marked unknown in SatNOGS |\n",
+                    "| GFSK | Gaussian frequency-shift keying | USB | Upper sideband |"
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 8,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "ground-station-activity-coverage",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "82eb144d",
+                  "fields": [
+                    {
+                      "name": "station_name",
+                      "expression": "`station_name`"
+                    },
+                    {
+                      "name": "station_id",
+                      "expression": "`station_id`"
+                    },
+                    {
+                      "name": "measure(scheduled_observations)",
+                      "expression": "MEASURE(`scheduled_observations`)"
+                    },
+                    {
+                      "name": "measure(distinct_satellites)",
+                      "expression": "MEASURE(`distinct_satellites`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "MEASURE(`scheduled_observations`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"font-size: 18px;\">Ground station activity and coverage</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "station_name",
+                    "displayName": "Station"
+                  },
+                  {
+                    "fieldName": "station_id",
+                    "displayName": "Station ID"
+                  },
+                  {
+                    "fieldName": "measure(scheduled_observations)",
+                    "displayName": "Scheduled observations"
+                  },
+                  {
+                    "fieldName": "measure(distinct_satellites)",
+                    "displayName": "Distinct satellites"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 2
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "scheduled-observations-ground-station",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "82eb144d",
+                  "fields": [
+                    {
+                      "name": "frequency_band",
+                      "expression": "`frequency_band`"
+                    },
+                    {
+                      "name": "station_latitude",
+                      "expression": "`station_latitude`"
+                    },
+                    {
+                      "name": "station_longitude",
+                      "expression": "`station_longitude`"
+                    },
+                    {
+                      "name": "sum(station_id)",
+                      "expression": "SUM(`station_id`)"
+                    },
+                    {
+                      "name": "station_name",
+                      "expression": "`station_name`"
+                    },
+                    {
+                      "name": "measure(scheduled_observations)",
+                      "expression": "MEASURE(`scheduled_observations`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "<span style=\"font-size:18px\">Scheduled observations by ground station</span>",
+                  "fields": []
+                },
+                "description": {
+                  "value": "*Markers show scheduled observations by ground station and frequency band, larger markers represent more observations under the current filters.*",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "latitude": {
+                    "fieldName": "station_latitude"
+                  },
+                  "longitude": {
+                    "fieldName": "station_longitude"
+                  }
+                },
+                "color": {
+                  "fieldName": "frequency_band",
+                  "displayName": "Frequency band",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "size": {
+                  "fieldName": "measure(scheduled_observations)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "sum(station_id)"
+                  },
+                  {
+                    "fieldName": "station_name"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 12,
+            "height": 11
+          }
+        },
+        {
+          "widget": {
+            "name": "observation-date-range",
+            "queries": [
+              {
+                "name": "dashboards/01f1f1ab0e42144da52a0dbf854ccc8a/datasets/01f1f1acde2e1fd5a5cc86ba6fd11e23_observation_date",
+                "query": {
+                  "datasetName": "82eb144d",
+                  "fields": [
+                    {
+                      "name": "observation_date",
+                      "expression": "`observation_date`"
+                    },
+                    {
+                      "name": "observation_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"font-size: 14px;\">Observation Dates (UTC)</span>",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "observation_date",
+                    "queryName": "dashboards/01f1f1ab0e42144da52a0dbf854ccc8a/datasets/01f1f1acde2e1fd5a5cc86ba6fd11e23_observation_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
